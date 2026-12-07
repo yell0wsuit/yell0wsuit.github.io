@@ -4,10 +4,44 @@
         <meta charset="UTF-8">
         <title>Cut the Rope: DX has moved</title>
         <meta name="robots" content="noindex">
+        <!-- The new address only takes saves referred from this origin. -->
+        <meta name="referrer" content="origin">
         <link rel="canonical" href="https://ctrh-org.github.io/cuttherope-dx/">
-        <meta http-equiv="refresh" content="0; URL=https://ctrh-org.github.io/cuttherope-dx/">
+        <noscript>
+            <meta http-equiv="refresh" content="0; URL=https://ctrh-org.github.io/cuttherope-dx/">
+        </noscript>
         <script>
-            location.replace("https://ctrh-org.github.io/cuttherope-dx/" + location.search + location.hash);
+            // Saves live in this origin's localStorage, which the new address cannot read. They
+            // go along in the fragment, which never reaches a server, and the new address's
+            // save-import.js takes them in if it has no saves of its own. Nothing here is deleted,
+            // so the saves stay for any later visit.
+            (() => {
+                const target = "https://ctrh-org.github.io/cuttherope-dx/";
+                const saveKey = /^ctrdx:(?:ctr_preferences\.json|ctrsave_slot\d+\.json|hatseed\.txt)$/;
+                let hash = location.hash;
+                try {
+                    const saves = {};
+                    for (let i = 0; i < localStorage.length; i++) {
+                        const key = localStorage.key(i);
+                        if (key !== null && saveKey.test(key)) {
+                            saves[key] = localStorage.getItem(key);
+                        }
+                    }
+                    if (Object.keys(saves).length > 0) {
+                        let binary = "";
+                        for (const byte of new TextEncoder().encode(JSON.stringify(saves))) {
+                            binary += String.fromCharCode(byte);
+                        }
+                        hash = "#ctrdx-saves=" + btoa(binary)
+                            .replace(/\+/g, "-")
+                            .replace(/\//g, "_")
+                            .replace(/=+$/, "");
+                    }
+                } catch {
+                    // Storage blocked or unreadable: the player still gets to the game.
+                }
+                location.replace(target + location.search + hash);
+            })();
         </script>
     </head>
     <body>
